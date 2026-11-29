@@ -5,7 +5,7 @@ import './small_card.dart';
 class GameCard extends StatelessWidget {
   final CardData data;
 
-  const GameCard({Key? key, required this.data}) : super(key: key);
+  const GameCard({super.key, required this.data});
 
   @override
   Widget build(BuildContext context) {

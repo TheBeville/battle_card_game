@@ -10,10 +10,10 @@ class BoardRow extends StatelessWidget {
   int get score => cards.score;
 
   const BoardRow({
-    Key? key,
+    super.key,
     required this.attackRange,
     required this.cards,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

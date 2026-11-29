@@ -32,13 +32,13 @@ class _GameBoardState extends State<GameBoard> {
       children: [
         Row(
           children: [
-            Container(
+            SizedBox(
               height: 800,
               width: 350,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
+                  SizedBox(
                     height: 340,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -51,7 +51,7 @@ class _GameBoardState extends State<GameBoard> {
                       ],
                     ),
                   ),
-                  Container(
+                  SizedBox(
                     height: 460,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,

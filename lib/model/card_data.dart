@@ -5,14 +5,16 @@ class CardData {
   final int? attackPower;
   final bool isFullSize;
   final CardType type;
+  final String description;
 
   const CardData({
     required this.title,
     required this.imagePath,
     required this.isUnitCard,
     required this.attackPower,
-    required this.isFullSize,
+    this.isFullSize = false,
     required this.type,
+    required this.description,
   });
 }
 
@@ -20,6 +22,5 @@ enum CardType {
   close,
   medium,
   siege,
-  spy,
   ability,
 }

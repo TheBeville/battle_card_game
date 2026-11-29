@@ -4,7 +4,7 @@ import '../model/card_data.dart';
 class FullSizeCard extends StatelessWidget {
   final CardData data;
 
-  const FullSizeCard({Key? key, required this.data}) : super(key: key);
+  const FullSizeCard({super.key, required this.data});
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +86,7 @@ class FullSizeCard extends StatelessWidget {
                     )
                   ],
                 ),
-                Column(),
+                const Column(),
               ],
             ),
           ),

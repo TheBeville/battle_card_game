@@ -7,11 +7,11 @@ class SmallCard extends StatelessWidget {
   final double height;
 
   const SmallCard({
-    Key? key,
+    super.key,
     required this.data,
     this.onTap,
     this.height = 125,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
