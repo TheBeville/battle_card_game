@@ -17,7 +17,7 @@ class FullSizeCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF7c5c34),
         image: const DecorationImage(
-          image: AssetImage('lib/assets/card_background.png'),
+          image: AssetImage('lib/assets/img/card_background.png'),
           fit: BoxFit.cover,
         ),
         border: Border.all(

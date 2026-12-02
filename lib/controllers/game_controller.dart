@@ -8,9 +8,19 @@ class GameController extends Cubit<GameState> {
   GameController() : super(GameState.initial(randomDeck(), randomDeck()));
 
   static List<CardData> randomDeck() => [
-        ...List.filled(5, Cards.spear),
-        ...List.filled(5, Cards.archer),
-        ...List.filled(5, Cards.catapult),
+        ...List.filled(3, Cards.axeman),
+        ...List.filled(2, Cards.knight),
+        ...List.filled(3, Cards.spear),
+        ...List.filled(3, Cards.swordsman),
+        ...List.filled(3, Cards.archer),
+        ...List.filled(2, Cards.javelin),
+        ...List.filled(2, Cards.longbow),
+        ...List.filled(2, Cards.balista),
+        ...List.filled(2, Cards.catapult),
+        ...List.filled(2, Cards.trebuchet),
+        ...List.filled(2, Cards.scout),
+        ...List.filled(1, Cards.naptha),
+        ...List.filled(1, Cards.burningProjectile),
       ]..shuffle();
 
   void drawCard() => emit((state.drawCard(state.turn)));
@@ -89,6 +99,11 @@ class PlayerState {
   PlayerState playCard(CardData card) =>
       copyWith(hand: [...hand]..remove(card), board: [...board, card]);
 
-  factory PlayerState.initial(List<CardData> deck) =>
-      PlayerState(deck: deck, hand: [], board: []);
+  factory PlayerState.initial(List<CardData> deck) {
+    var state = PlayerState(deck: deck, hand: [], board: []);
+    for (var i = 0; i < 7 && state.deck.isNotEmpty; i++) {
+      state = state.drawCard();
+    }
+    return state;
+  }
 }

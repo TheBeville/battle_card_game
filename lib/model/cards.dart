@@ -4,26 +4,26 @@ class Deck {
   static const closeCards = [
     Cards.axeman,
     Cards.knight,
-    Cards.swordsman,
     Cards.spear,
+    Cards.swordsman,
   ];
 
   static const rangedCards = [
-    Cards.longbow,
     Cards.archer,
     Cards.javelin,
+    Cards.longbow,
   ];
 
   static const siegeCards = [
-    Cards.trebuchet,
-    Cards.catapult,
     Cards.balista,
+    Cards.catapult,
+    Cards.trebuchet,
   ];
 
   static const abilityCards = [
-    Cards.scout,
-    Cards.naptha,
     Cards.burningProjectile,
+    Cards.naptha,
+    Cards.scout,
   ];
 }
 
@@ -31,7 +31,7 @@ class Cards {
   // CLOSE CARDS
   static const axeman = CardData(
     title: 'Axeman',
-    imagePath: './lib/assets/axeman.jpeg',
+    imagePath: 'lib/assets/img/axeman.jpeg',
     isUnitCard: true,
     attackPower: 4,
     type: CardType.close,
@@ -40,7 +40,7 @@ class Cards {
 
   static const knight = CardData(
     title: 'Knight',
-    imagePath: './lib/assets/knight.jpeg',
+    imagePath: 'lib/assets/img/knight.jpeg',
     isUnitCard: true,
     attackPower: 5,
     type: CardType.close,
@@ -49,7 +49,7 @@ class Cards {
 
   static const spear = CardData(
     title: 'Spearman',
-    imagePath: './lib/assets/spear.jpeg',
+    imagePath: 'lib/assets/img/spear.jpeg',
     isUnitCard: true,
     attackPower: 3,
     type: CardType.close,
@@ -58,7 +58,7 @@ class Cards {
 
   static const swordsman = CardData(
     title: 'Swordsman',
-    imagePath: './lib/assets/swordsman.jpeg',
+    imagePath: 'lib/assets/img/swordsman.jpeg',
     isUnitCard: true,
     attackPower: 2,
     type: CardType.close,
@@ -68,7 +68,7 @@ class Cards {
   // RANGED CARDS
   static const longbow = CardData(
     title: 'Longbowman',
-    imagePath: './lib/assets/longbow.jpeg',
+    imagePath: 'lib/assets/img/longbow.jpeg',
     isUnitCard: true,
     attackPower: 5,
     type: CardType.medium,
@@ -77,7 +77,7 @@ class Cards {
 
   static const CardData archer = CardData(
     title: 'Archer',
-    imagePath: './lib/assets/archer.jpeg',
+    imagePath: 'lib/assets/img/archer.jpeg',
     isUnitCard: true,
     attackPower: 4,
     type: CardType.medium,
@@ -86,7 +86,7 @@ class Cards {
 
   static const CardData javelin = CardData(
     title: 'Javelin Thrower',
-    imagePath: './lib/assets/javelin.jpeg',
+    imagePath: 'lib/assets/img/javelin.jpeg',
     isUnitCard: true,
     attackPower: 4,
     type: CardType.medium,
@@ -96,7 +96,7 @@ class Cards {
   // SIEGE CARDS
   static const CardData trebuchet = CardData(
     title: 'Trebuchet',
-    imagePath: './lib/assets/trebuchet.jpeg',
+    imagePath: 'lib/assets/img/trebuchet.jpeg',
     isUnitCard: true,
     attackPower: 8,
     type: CardType.siege,
@@ -105,7 +105,7 @@ class Cards {
 
   static const CardData catapult = CardData(
     title: 'Catapult',
-    imagePath: './lib/assets/catapult.jpeg',
+    imagePath: 'lib/assets/img/catapult.jpeg',
     isUnitCard: true,
     attackPower: 6,
     type: CardType.siege,
@@ -114,7 +114,7 @@ class Cards {
 
   static const CardData balista = CardData(
     title: 'Balista',
-    imagePath: './lib/assets/balista.jpeg',
+    imagePath: 'lib/assets/img/balista.jpeg',
     isUnitCard: true,
     attackPower: 5,
     type: CardType.siege,
@@ -124,7 +124,7 @@ class Cards {
   // ABILITY CARDS
   static const CardData scout = CardData(
     title: 'scout',
-    imagePath: './lib/assets/scout.jpeg',
+    imagePath: 'lib/assets/img/scout.jpeg',
     isUnitCard: true,
     attackPower: 2,
     type: CardType.ability,
@@ -133,7 +133,7 @@ class Cards {
 
   static const CardData naptha = CardData(
     title: 'Naptha',
-    imagePath: './lib/assets/naptha.jpeg',
+    imagePath: 'lib/assets/img/naptha.jpeg',
     isUnitCard: false,
     attackPower: 0,
     type: CardType.ability,
@@ -143,7 +143,7 @@ class Cards {
 
   static const CardData burningProjectile = CardData(
     title: 'Burning Projectile',
-    imagePath: './lib/assets/burning-projectiles.jpeg',
+    imagePath: 'lib/assets/img/burning-projectiles.jpeg',
     isUnitCard: false,
     attackPower: 0,
     type: CardType.ability,
