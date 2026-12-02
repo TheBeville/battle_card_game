@@ -8,15 +8,15 @@ import 'current_hand.dart';
 class GameBoard extends StatefulWidget {
   final GameState state;
 
-  final VoidCallback onDraw;
   final void Function(int player, CardData card) onPlayCard;
-  final VoidCallback changeTurn;
+  final VoidCallback onPass;
+  final VoidCallback? onNewGame;
 
   const GameBoard({
     required this.state,
-    required this.onDraw,
     required this.onPlayCard,
-    required this.changeTurn,
+    required this.onPass,
+    this.onNewGame,
     super.key,
   });
 
@@ -25,8 +25,19 @@ class GameBoard extends StatefulWidget {
 }
 
 class _GameBoardState extends State<GameBoard> {
+  String _matchResultText(int? winner) {
+    if (winner == 0) return 'You Win!';
+    if (winner == 1) return 'Opponent Wins!';
+    return 'Draw!';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final player = widget.state.players.first;
+    final opponent = widget.state.players.last;
+    final canPlayerAct =
+        !widget.state.isGameOver && widget.state.turn == 0 && !player.hasPassed;
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -39,20 +50,55 @@ class _GameBoardState extends State<GameBoard> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   SizedBox(
-                    height: 340,
+                    height: 300,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text('Opponent'),
-                        const SizedBox(
-                          height: 5,
-                        ),
-                        Text('Score: ${widget.state.players.last.score}'),
+                        const SizedBox(height: 5),
+                        Text('Score: ${opponent.score}'),
+                        Text('Rounds Won: ${opponent.roundsWon}'),
+                        Text('Cards: ${opponent.hand.length}'),
+                        if (opponent.hasPassed) const Text('Passed'),
                       ],
                     ),
                   ),
                   SizedBox(
-                    height: 460,
+                    height: 120,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Round ${widget.state.round} / ${GameState.maxRounds}',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        if (widget.state.isGameOver) ...[
+                          Text(
+                            _matchResultText(widget.state.winner),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          if (widget.onNewGame != null) ...[
+                            const SizedBox(height: 6),
+                            ElevatedButton(
+                              onPressed: widget.onNewGame,
+                              child: const Text('Play Again'),
+                            ),
+                          ],
+                        ] else
+                          Text(
+                            widget.state.turn == 0
+                                ? 'Your Turn'
+                                : "Opponent's Turn",
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 380,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -60,26 +106,15 @@ class _GameBoardState extends State<GameBoard> {
                         Column(
                           children: [
                             const Text('Player'),
-                            const SizedBox(
-                              height: 5,
-                            ),
-                            Text('Score: ${widget.state.players.first.score}'),
+                            const SizedBox(height: 5),
+                            Text('Score: ${player.score}'),
+                            Text('Rounds Won: ${player.roundsWon}'),
+                            if (player.hasPassed) const Text('Passed'),
                           ],
                         ),
-                        Column(
-                          children: [
-                            ElevatedButton(
-                              onPressed: widget.onDraw,
-                              child: const Text('Draw'),
-                            ),
-                            const SizedBox(
-                              height: 5,
-                            ),
-                            ElevatedButton(
-                              onPressed: widget.changeTurn,
-                              child: const Text('Change Turn'),
-                            ),
-                          ],
+                        ElevatedButton(
+                          onPressed: canPlayerAct ? widget.onPass : null,
+                          child: const Text('Pass'),
                         ),
                       ],
                     ),
@@ -94,52 +129,51 @@ class _GameBoardState extends State<GameBoard> {
                   children: [
                     BoardRow(
                       attackRange: 'Siege',
-                      cards: widget.state.players.last.board.siegeCards,
+                      cards: opponent.board.siegeCards,
                     ),
                     const SizedBox(
                       height: 1,
                     ),
                     BoardRow(
                       attackRange: 'Ranged',
-                      cards: widget.state.players.last.board.mediumCards,
+                      cards: opponent.board.mediumCards,
                     ),
                     const SizedBox(
                       height: 1,
                     ),
                     BoardRow(
                       attackRange: 'Close Combat',
-                      cards: widget.state.players.last.board.closeCards,
+                      cards: opponent.board.closeCards,
                     ),
                     const SizedBox(
                       height: 5,
                     ),
                     BoardRow(
                       attackRange: 'Close Combat',
-                      cards: widget.state.players.first.board.closeCards,
+                      cards: player.board.closeCards,
                     ),
                     const SizedBox(
                       height: 1,
                     ),
                     BoardRow(
                       attackRange: 'Ranged',
-                      cards: widget.state.players.first.board.mediumCards,
+                      cards: player.board.mediumCards,
                     ),
                     const SizedBox(
                       height: 1,
                     ),
                     BoardRow(
                       attackRange: 'Siege',
-                      cards: widget.state.players.first.board.siegeCards,
+                      cards: player.board.siegeCards,
                     ),
                     const SizedBox(
                       height: 10,
                     ),
                     CurrentHand(
-                      cards: widget.state.players.first.hand,
+                      cards: player.hand,
                       onCardTap: (card) {
-                        if (widget.state.turn == 0) {
+                        if (canPlayerAct) {
                           widget.onPlayCard(0, card);
-                          widget.changeTurn();
                         }
                       },
                     ),

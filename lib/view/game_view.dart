@@ -14,15 +14,21 @@ class _GameViewState extends State<GameView> {
   final GameController _gameController = GameController();
 
   @override
+  void dispose() {
+    _gameController.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: BlocBuilder<GameController, GameState>(
         builder: (context, state) {
           return GameBoard(
             state: state,
-            onDraw: _gameController.drawCard,
             onPlayCard: _gameController.playCard,
-            changeTurn: _gameController.changeTurn,
+            onPass: _gameController.pass,
+            onNewGame: _gameController.newGame,
           );
         },
         bloc: _gameController,
