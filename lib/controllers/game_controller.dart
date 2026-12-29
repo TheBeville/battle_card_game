@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:bloc/bloc.dart';
+import 'package:card_game/controllers/ai_opp_logic.dart';
 import 'package:card_game/model/card_data.dart';
 import 'package:card_game/utils.dart';
 import '../model/cards.dart';
 
 class GameController extends Cubit<GameState> {
   final Duration _cpuTurnDelay;
+  final AIOppLogic _aiOppLogic;
   Timer? _cpuTimer;
 
   // create a shuffled deck for each player
@@ -14,7 +16,9 @@ class GameController extends Cubit<GameState> {
     List<CardData>? deck1,
     List<CardData>? deck2,
     Duration cpuTurnDelay = const Duration(milliseconds: 600),
+    AIOppLogic aiOppLogic = const AIOppLogic(),
   })  : _cpuTurnDelay = cpuTurnDelay,
+        _aiOppLogic = aiOppLogic,
         super(GameState.initial(deck1 ?? randomDeck(), deck2 ?? randomDeck())) {
     _scheduleCpuTurnIfNeeded();
   }
@@ -49,6 +53,13 @@ class GameController extends Cubit<GameState> {
     _scheduleCpuTurnIfNeeded();
   }
 
+  void nextRound() {
+    final nextState = state.startNextRound();
+    if (identical(nextState, state)) return;
+    emit(nextState);
+    _scheduleCpuTurnIfNeeded();
+  }
+
   void newGame({List<CardData>? deck1, List<CardData>? deck2}) {
     _cpuTimer?.cancel();
     emit(GameState.initial(deck1 ?? randomDeck(), deck2 ?? randomDeck()));
@@ -57,7 +68,10 @@ class GameController extends Cubit<GameState> {
 
   void _scheduleCpuTurnIfNeeded() {
     _cpuTimer?.cancel();
-    if (state.isGameOver || state.turn != 1 || state.players[1].hasPassed) {
+    if (state.isGameOver ||
+        state.isRoundOver ||
+        state.turn != 1 ||
+        state.players[1].hasPassed) {
       return;
     }
 
@@ -71,42 +85,18 @@ class GameController extends Cubit<GameState> {
   void _playCpuTurn() {
     if (isClosed ||
         state.isGameOver ||
+        state.isRoundOver ||
         state.turn != 1 ||
         state.players[1].hasPassed) {
       return;
     }
 
-    final cardToPlay = _chooseCpuCard(state);
+    final cardToPlay = _aiOppLogic.chooseCard(state);
     if (cardToPlay == null) {
       pass();
     } else {
       playCard(1, cardToPlay);
     }
-  }
-
-  CardData? _chooseCpuCard(GameState currentState) {
-    final human = currentState.players[0];
-    final cpu = currentState.players[1];
-    if (cpu.hand.isEmpty) return null;
-
-    // If the human has already passed and CPU is ahead, pass to conserve cards.
-    if (human.hasPassed && cpu.score > human.score) {
-      return null;
-    }
-
-    final sorted = [...cpu.hand]
-      ..sort((a, b) => (a.attackPower ?? 0).compareTo(b.attackPower ?? 0));
-
-    if (human.hasPassed) {
-      final needed = human.score - cpu.score + 1;
-      for (final card in sorted) {
-        if ((card.attackPower ?? 0) >= needed) {
-          return card;
-        }
-      }
-    }
-
-    return sorted.last;
   }
 
   @override
@@ -122,6 +112,8 @@ class GameState {
   final List<PlayerState> players;
   final int turn;
   final int round;
+  final bool isRoundOver;
+  final int? roundWinner;
   final bool isGameOver;
   final int? winner;
 
@@ -129,6 +121,8 @@ class GameState {
     required this.players,
     required this.turn,
     this.round = 1,
+    this.isRoundOver = false,
+    this.roundWinner,
     this.isGameOver = false,
     this.winner,
   });
@@ -137,6 +131,9 @@ class GameState {
     final List<PlayerState>? players,
     final int? turn,
     final int? round,
+    final bool? isRoundOver,
+    final int? roundWinner,
+    bool clearRoundWinner = false,
     final bool? isGameOver,
     final int? winner,
     bool clearWinner = false,
@@ -145,6 +142,9 @@ class GameState {
         players: players ?? this.players,
         turn: turn ?? this.turn,
         round: round ?? this.round,
+        isRoundOver: isRoundOver ?? this.isRoundOver,
+        roundWinner:
+            clearRoundWinner ? null : (roundWinner ?? this.roundWinner),
         isGameOver: isGameOver ?? this.isGameOver,
         winner: clearWinner ? null : (winner ?? this.winner),
       );
@@ -154,6 +154,7 @@ class GameState {
 
   GameState playCard(int player, CardData card) {
     if (isGameOver ||
+        isRoundOver ||
         player != turn ||
         players[player].hasPassed ||
         !players[player].hand.contains(card)) {
@@ -165,12 +166,50 @@ class GameState {
   }
 
   GameState pass(int player) {
-    if (isGameOver || player != turn || players[player].hasPassed) {
+    if (isGameOver ||
+        isRoundOver ||
+        player != turn ||
+        players[player].hasPassed) {
       return this;
     }
     return _advanceAfterAction(
       updatePlayer(player, players[player].copyWith(hasPassed: true)),
     );
+  }
+
+  GameState startNextRound() {
+    if (!isRoundOver || isGameOver) {
+      return this;
+    }
+
+    var updatedPlayers = [...players];
+    // Winner of the round draws a single card before the next round starts.
+    if (roundWinner != null) {
+      updatedPlayers[roundWinner!] = updatedPlayers[roundWinner!].drawCard();
+    }
+
+    // Clear the board and reset pass state (auto-pass if hand is empty).
+    updatedPlayers = updatedPlayers
+        .map(
+          (p) => p.copyWith(
+            board: const [],
+            hasPassed: p.hand.isEmpty,
+          ),
+        )
+        .toList();
+
+    final nextState = copyWith(
+      players: updatedPlayers,
+      round: round + 1,
+      isRoundOver: false,
+      clearRoundWinner: true,
+      turn: !updatedPlayers[0].hasPassed ? 0 : 1,
+    );
+
+    if (nextState.players[0].hasPassed && nextState.players[1].hasPassed) {
+      return _advanceAfterAction(nextState);
+    }
+    return nextState;
   }
 
   static GameState _advanceAfterAction(GameState state) {
@@ -180,60 +219,42 @@ class GameState {
       return state.copyWith(turn: nextTurn);
     }
 
-    var current = state;
+    final p0Score = state.players[0].score;
+    final p1Score = state.players[1].score;
+    final int? roundWinner =
+        p0Score > p1Score ? 0 : (p1Score > p0Score ? 1 : null);
 
-    while (current.players[0].hasPassed && current.players[1].hasPassed) {
-      final p0Score = current.players[0].score;
-      final p1Score = current.players[1].score;
-      final int? roundWinner =
-          p0Score > p1Score ? 0 : (p1Score > p0Score ? 1 : null);
-
-      var updatedPlayers = [...current.players];
-      if (roundWinner != null) {
-        updatedPlayers[roundWinner] = updatedPlayers[roundWinner].copyWith(
-          roundsWon: updatedPlayers[roundWinner].roundsWon + 1,
-        );
-      }
-
-      final p0Wins = updatedPlayers[0].roundsWon;
-      final p1Wins = updatedPlayers[1].roundsWon;
-      final matchOver =
-          current.round >= maxRounds || p0Wins >= 2 || p1Wins >= 2;
-
-      if (matchOver) {
-        final int? matchWinner =
-            p0Wins > p1Wins ? 0 : (p1Wins > p0Wins ? 1 : null);
-        return current.copyWith(
-          players: updatedPlayers,
-          isGameOver: true,
-          winner: matchWinner,
-          clearWinner: matchWinner == null,
-        );
-      }
-
-      // Winner of the round draws a single card before the next round starts.
-      if (roundWinner != null) {
-        updatedPlayers[roundWinner] = updatedPlayers[roundWinner].drawCard();
-      }
-
-      // Clear the board and reset pass state (auto-pass if hand is empty).
-      updatedPlayers = updatedPlayers
-          .map(
-            (p) => p.copyWith(
-              board: const [],
-              hasPassed: p.hand.isEmpty,
-            ),
-          )
-          .toList();
-
-      current = current.copyWith(
-        players: updatedPlayers,
-        round: current.round + 1,
-        turn: !updatedPlayers[0].hasPassed ? 0 : 1,
+    final updatedPlayers = [...state.players];
+    if (roundWinner != null) {
+      updatedPlayers[roundWinner] = updatedPlayers[roundWinner].copyWith(
+        roundsWon: updatedPlayers[roundWinner].roundsWon + 1,
       );
     }
 
-    return current;
+    final p0Wins = updatedPlayers[0].roundsWon;
+    final p1Wins = updatedPlayers[1].roundsWon;
+    final matchOver = state.round >= maxRounds || p0Wins >= 2 || p1Wins >= 2;
+
+    if (matchOver) {
+      final int? matchWinner =
+          p0Wins > p1Wins ? 0 : (p1Wins > p0Wins ? 1 : null);
+      return state.copyWith(
+        players: updatedPlayers,
+        isRoundOver: false,
+        roundWinner: roundWinner,
+        clearRoundWinner: roundWinner == null,
+        isGameOver: true,
+        winner: matchWinner,
+        clearWinner: matchWinner == null,
+      );
+    }
+
+    return state.copyWith(
+      players: updatedPlayers,
+      isRoundOver: true,
+      roundWinner: roundWinner,
+      clearRoundWinner: roundWinner == null,
+    );
   }
 
   factory GameState.initial(List<CardData> deck1, List<CardData> deck2) {

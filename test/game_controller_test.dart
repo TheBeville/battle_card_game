@@ -31,18 +31,19 @@ void main() {
 
   test('Players alternate turns and CPU plays a card after player 0', () {
     final controller = GameController(
-      deck1: [Cards.axeman, Cards.knight],
-      deck2: [Cards.spear, Cards.swordsman],
+      deck1: [Cards.axeman, Cards.knight, Cards.spear, Cards.swordsman],
+      deck2: [Cards.spear, Cards.swordsman, Cards.archer, Cards.knight],
       cpuTurnDelay: Duration.zero,
     );
     addTearDown(controller.close);
 
     controller.playCard(0, Cards.axeman);
 
-    expect(controller.state.players[0].hand, [Cards.knight]);
+    expect(controller.state.players[0].hand,
+        [Cards.knight, Cards.spear, Cards.swordsman]);
     expect(controller.state.players[0].board, [Cards.axeman]);
     expect(controller.state.players[1].board, hasLength(1));
-    expect(controller.state.players[1].hand, hasLength(1));
+    expect(controller.state.players[1].hand, hasLength(3));
     expect(controller.state.turn, 0);
   });
 
@@ -82,12 +83,21 @@ void main() {
     expect(controller.state.players[1].score, 8);
 
     // P0 passes. CPU is already ahead (8 > 5), so CPU passes immediately.
-    // Round 1 ends -> CPU wins round 1, draws 1 card, board clears, Round 2 starts.
+    // Round 1 ends -> waits for nextRound() before clearing the board and drawing.
     controller.pass();
 
-    expect(controller.state.round, 2);
+    expect(controller.state.isRoundOver, isTrue);
+    expect(controller.state.roundWinner, 1);
+    expect(controller.state.round, 1);
     expect(controller.state.players[0].roundsWon, 0);
     expect(controller.state.players[1].roundsWon, 1);
+    expect(controller.state.players[0].board, hasLength(1));
+    expect(controller.state.players[1].board, hasLength(1));
+
+    controller.nextRound();
+
+    expect(controller.state.isRoundOver, isFalse);
+    expect(controller.state.round, 2);
     expect(controller.state.players[0].board, isEmpty);
     expect(controller.state.players[1].board, isEmpty);
     expect(controller.state.players[0].hasPassed, isFalse);
@@ -103,22 +113,30 @@ void main() {
   test('Playing last card in hand automatically passes for that player', () {
     final controller = GameController(
       deck1: [Cards.trebuchet], // 1 card in hand (power 8)
-      deck2: [Cards.swordsman, Cards.swordsman], // 2 cards in hand (power 2+2=4)
+      deck2: [
+        Cards.swordsman,
+        Cards.swordsman
+      ], // 2 cards in hand (power 2+2=4)
       cpuTurnDelay: Duration.zero,
     );
     addTearDown(controller.close);
 
     // P0 plays their only card -> auto-passes.
-    // CPU plays first swordsman (2), then since P0 passed and CPU is behind (2 < 8),
-    // CPU plays second swordsman (4) -> CPU hand empty -> auto-passes.
-    // Both passed -> Round 1 ends, P0 wins (8 > 4), Round 2 starts with both hands empty ->
-    // both auto-pass Round 2 (0-0 tie) and Round 3 (0-0 tie) -> Game over, P0 wins 1-0!
+    // CPU cannot beat 8 with 4 power and reserves its 2 cards for Rounds 2 & 3 -> passes R1.
     controller.playCard(0, Cards.trebuchet);
+    expect(controller.state.isRoundOver, isTrue);
+    expect(controller.state.roundWinner, 0);
 
+    // Advance to Round 2 and Round 3; CPU wins both with its saved cards (2-1).
+    controller.nextRound();
+    expect(controller.state.isRoundOver, isTrue);
+    expect(controller.state.roundWinner, 1);
+
+    controller.nextRound();
     expect(controller.state.isGameOver, isTrue);
-    expect(controller.state.winner, 0);
+    expect(controller.state.winner, 1);
     expect(controller.state.players[0].roundsWon, 1);
-    expect(controller.state.players[1].roundsWon, 0);
+    expect(controller.state.players[1].roundsWon, 2);
   });
 
   test('Best of 3 ends immediately when a player wins 2 rounds', () {
@@ -142,9 +160,13 @@ void main() {
     controller.playCard(0, Cards.trebuchet);
     controller.pass();
 
-    expect(controller.state.round, 2);
+    expect(controller.state.isRoundOver, isTrue);
+    expect(controller.state.roundWinner, 0);
     expect(controller.state.players[0].roundsWon, 1);
     expect(controller.state.isGameOver, isFalse);
+
+    controller.nextRound();
+    expect(controller.state.round, 2);
 
     // Round 2: CPU has no cards (auto-passed). P0 plays trebuchet (8) -> P0 passes -> P0 wins R2 (2-0)!
     controller.playCard(0, Cards.trebuchet);

@@ -35,8 +35,10 @@ class _GameBoardState extends State<GameBoard> {
   Widget build(BuildContext context) {
     final player = widget.state.players.first;
     final opponent = widget.state.players.last;
-    final canPlayerAct =
-        !widget.state.isGameOver && widget.state.turn == 0 && !player.hasPassed;
+    final canPlayerAct = !widget.state.isGameOver &&
+        !widget.state.isRoundOver &&
+        widget.state.turn == 0 &&
+        !player.hasPassed;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
